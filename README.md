@@ -4,6 +4,8 @@ A shared text clipboard. Open a clipboard with a six-character code, paste somet
 and it appears instantly on every other device using that code. No account, no install.
 Entries expire on their own.
 
+![A board synced live between an iPad and a MacBook](docs/demo.jpg)
+
 Runs entirely on Cloudflare: a Worker serves the React SPA and the API, and a **Durable
 Object** holds each clipboard's contents and its live WebSocket connections.
 
