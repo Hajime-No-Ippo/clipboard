@@ -4,6 +4,9 @@ A shared text clipboard. Open a clipboard with a six-character code, paste somet
 and it appears instantly on every other device using that code. No account, no install.
 Entries expire on their own.
 
+![IMG_6459](https://github.com/user-attachments/assets/d6a6c71c-85c9-4751-ae27-d6eed7fb74f1)
+
+
 Runs entirely on Cloudflare: a Worker serves the React SPA and the API, and a **Durable
 Object** holds each clipboard's contents and its live WebSocket connections.
 
