@@ -6,5 +6,6 @@ dist/
 .env
 .env.*
 !.env.example
+!client/.env.tauri
 .DS_Store
 *.log
