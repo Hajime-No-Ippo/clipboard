@@ -1,0 +1,54 @@
+{
+  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+  "productName": "Clipboard",
+  "version": "0.1.0",
+  "identifier": "com.erictao.clipboard",
+  "build": {
+    "frontendDist": "../client/dist",
+    "devUrl": "http://localhost:5173",
+    "beforeDevCommand": {
+      "script": "npm run dev:all",
+      "cwd": "..",
+      "wait": false
+    },
+    "beforeBuildCommand": "npm run build:tauri --prefix client"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Clipboard — paste here, read there",
+        "width": 800,
+        "height": 600,
+        "resizable": true,
+        "fullscreen": false,
+        "titleBarStyle": "Overlay",
+        "hiddenTitle": true
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "android": {
+      "debugApplicationIdSuffix": ".debug"
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDZFQUM5RkE0RkU2NzA1RkIKUldUN0JXZitwSitzYnBtZVg2YkdIbSs0Kzd6bUdBckJsRUZVMDVTS2FBU0w2TzB0dDFFS2J0UGIK",
+      "endpoints": [
+        "https://github.com/Hajime-No-Ippo/clipboard/releases/latest/download/latest.json"
+      ]
+    }
+  }
+}
