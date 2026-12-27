@@ -56,6 +56,7 @@ client/            React 19 + Vite 7 + Tailwind + shadcn/ui
   src/lib/api.js              fetch wrappers
   src/lib/format.js           timeAgo, expiresIn, TTL options
   src/components/             ShareCode, EntryList, CopyButton, ui/ (shadcn)
+src-tauri/         Desktop app shell (Tauri 2) — wraps the same client/ build, no separate UI
 wrangler.jsonc     Worker + Durable Object + static asset config
 ```
 
@@ -64,6 +65,7 @@ wrangler.jsonc     Worker + Durable Object + static asset config
 ```bash
 npm install          # installs the client too, via postinstall
 npm run dev          # builds the client, then `wrangler dev` on :8787
+npm run dev:all      # wrangler dev (:8787) + vite dev (:5173) together, proxied
 npm run build        # client only → client/dist
 npm run deploy       # build + wrangler deploy
 ```
@@ -74,7 +76,31 @@ and serves a blank page.
 
 `vite dev` on its own will not work: `/api/*` only exists inside the Worker. Use
 `wrangler dev`, which runs the Worker, the Durable Object, and the asset server together
-with real SQLite.
+with real SQLite. `dev:all` runs it alongside Vite's own dev server (which proxies `/api` to
+`wrangler dev` — see `client/vite.config.js`); that pairing is what the desktop app's
+`devUrl` points at, not `wrangler dev` directly.
+
+## Desktop app (Tauri)
+
+`src-tauri/` wraps the same `client/` build in a native window — same components, same
+`useClipboard` hook, same realtime sync. Nothing is reimplemented.
+
+```bash
+npx tauri dev          # opens a window against dev:all (wrangler dev + vite dev)
+npx tauri build        # packaged build — client built via build:tauri, see below
+```
+
+Web and desktop differ in exactly one way: **origin**. The Worker serves the web SPA and
+`/api/*` from the same origin, so `client/src/lib/api.js` defaults every request to a
+relative path. The packaged desktop app instead loads the SPA from Tauri's own origin, while
+`/api/*` still lives on the deployed Worker — so `client/.env.tauri`'s `VITE_API_ORIGIN`
+(read only by `npm run build:tauri`, which `beforeBuildCommand` calls) points requests and
+the socket at the real deployed URL, and the Worker answers with open CORS
+(`worker/http.js`) so those now-cross-origin calls succeed.
+
+Before a real build: make sure `client/.env.tauri` points at the deployed Worker, and that
+the Worker has actually been deployed with the CORS changes (`npm run deploy`) — an
+undeployed Worker will 405 the preflight and the packaged app will fail to load anything.
 
 ## Limits
 
@@ -98,6 +124,9 @@ surface, not a private one.
   *specific* code and weak against bulk enumeration — add per-IP rate limiting on reads
   before this carries anything sensitive, and raise `CODE_LENGTH` in `worker/index.js`.
 - Every `/api` response is `Cache-Control: no-store`.
+- CORS is wide open (`worker/http.js`) on purpose — access is gated by the code, not origin
+  or cookies, so there's no session for a hostile origin to ride on. It's also what lets the
+  desktop build call the API cross-origin at all.
 - Entry content is never logged.
 - Not implemented, and the right next step: an optional client-side passphrase, so the
   server stores ciphertext it cannot read.

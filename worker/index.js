@@ -1,5 +1,5 @@
 import { ClipboardDO } from "./clipboard-do.js";
-import { json } from "./http.js";
+import { json, preflight } from "./http.js";
 
 // The Durable Object class has to be a named export of the Worker's entrypoint.
 export { ClipboardDO };
@@ -32,6 +32,11 @@ export default {
 
     // run_worker_first routes /api/* here; everything else is the SPA.
     if (!pathname.startsWith("/api/")) return env.ASSETS.fetch(request);
+
+    // The desktop build calls this cross-origin, which means a preflight
+    // ahead of every POST/DELETE. Answered here, before routing, so every
+    // /api endpoint gets it for free.
+    if (request.method === "OPTIONS") return preflight();
 
     if (pathname === "/api/clipboard") {
       if (request.method !== "POST") return json({ error: "method not allowed" }, { status: 405 });
