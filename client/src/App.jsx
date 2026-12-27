@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Link, Navigate, Route, Routes, useParams } from "react-router-dom";
 import { noteStyle } from "@/lib/board";
 import { codeFromPath } from "@/lib/code";
@@ -10,9 +11,49 @@ function BareCode() {
   return slug ? <Navigate to={`/c/${slug}`} replace /> : <Home />;
 }
 
+// Tauri always injects this, with or without `app.withGlobalTauri` — unlike
+// `window.__TAURI__`, which is opt-in and absent here. A plain web/PWA load
+// never has it, which is the point: the drag strip below must not exist there.
+const isTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+
+// Dynamic imports, not static — these two packages reach for Tauri's injected
+// bridge as soon as they load, so a static import would pull them into the
+// web bundle's eager chunk even though `isTauri` never lets them run there.
+function useUpdateCheck() {
+  useEffect(() => {
+    if (!isTauri) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const { check } = await import("@tauri-apps/plugin-updater");
+        const update = await check();
+        if (update && !cancelled) {
+          await update.downloadAndInstall();
+          const { relaunch } = await import("@tauri-apps/plugin-process");
+          await relaunch();
+        }
+      } catch (err) {
+        console.error("update check failed", err);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+}
+
 export default function App() {
+  useUpdateCheck();
   return (
     <div className="app-viewport">
+      {/* titleBarStyle: "overlay" (tauri.conf.json) hands the whole window to
+          the WebView, so the system's own draggable strip is gone with it —
+          nothing is left to grab. This is what Tauri's injected script looks
+          for to start a window drag instead; fixed so it survives scrolling,
+          same reason no app puts controls flush against its title bar. */}
+      {isTauri && (
+        <div data-tauri-drag-region className="fixed inset-x-0 top-0 z-50 h-7" />
+      )}
       {/* First in the DOM on purpose: Safari 26 tints its bars from a sampled
           fixed element near the viewport edge, and which candidate wins is
           undocumented — being first, nearest the edge, and highest in z covers

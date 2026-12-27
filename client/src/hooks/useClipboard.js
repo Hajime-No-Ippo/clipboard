@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { addEntry, deleteEntry, getEntries } from "@/lib/api";
+import { addEntry, deleteEntry, getEntries, socketUrl } from "@/lib/api";
 
 // This hook owns everything the server owns — the entry list, the socket, and the
 // actions that change them. Components own their own drafts.
@@ -60,8 +60,7 @@ export function useClipboard(slug) {
 
     const connect = () => {
       if (disposed) return;
-      const scheme = window.location.protocol === "https:" ? "wss:" : "ws:";
-      socket = new WebSocket(`${scheme}//${window.location.host}/api/c/${slug}/ws`);
+      socket = new WebSocket(socketUrl(`/c/${slug}/ws`));
       socketRef.current = socket;
 
       socket.onopen = () => {

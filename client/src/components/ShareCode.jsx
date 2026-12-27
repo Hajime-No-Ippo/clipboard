@@ -5,9 +5,16 @@ import { noteStyle } from "@/lib/board";
 
 // The code and the link are the same identifier: /c/<code>. Show both, because
 // typing six characters wins on a laptop and scanning wins on a phone.
+//
+// Can't use window.location.origin here: in the Tauri build the webview's own
+// origin is `tauri://localhost`, not the public site, so a link built from it
+// is unopenable on any other device. VITE_API_ORIGIN (see lib/api.js) already
+// carries the real origin for that build; the web build falls back to its own
+// location, same as api.js does.
 export function ShareCode({ slug }) {
   const [qr, setQr] = useState(null);
-  const url = `${window.location.origin}/c/${slug}`;
+  const origin = import.meta.env.VITE_API_ORIGIN || window.location.origin;
+  const url = `${origin}/c/${slug}`;
 
   useEffect(() => {
     let cancelled = false;

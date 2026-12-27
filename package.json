@@ -10,9 +10,12 @@
     "build": "npm --prefix client run build",
     "dev": "npm run build && wrangler dev",
     "deploy": "npm run build && wrangler deploy",
-    "postinstall": "npm --prefix client install"
+    "postinstall": "npm --prefix client install",
+    "dev:all": "concurrently -n backend,frontend -c blue,green \"wrangler dev\" \"npm run dev --prefix client\""
   },
   "devDependencies": {
+    "@tauri-apps/cli": "^2.12.5",
+    "concurrently": "^10.0.7",
     "wrangler": "^4.125.0"
   }
 }
